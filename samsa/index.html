@@ -66,6 +66,13 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 120px}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);background:#1d1a14;border:1px solid var(--gold2);color:var(--text);padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:50;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
+.recipe{font-size:15px;line-height:1.45}
+.recipe summary{cursor:pointer;color:var(--gold);border:1px solid var(--gold2);border-radius:12px;padding:9px 12px;list-style:none;background:#261e10}
+.recipe summary::-webkit-details-marker{display:none}
+.recipe summary::after{content:"";float:right;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:4px}
+.recipe[open] summary::after{transform:rotate(225deg);margin-top:8px}
+.recipe p{margin:8px 0}
+.recipe aside{font-size:14px;color:#d9c9ad}
 </style>
 </head>
 <body>
@@ -100,6 +107,35 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
 <div id="toast"></div>
 
 <script>
+const ingredients={
+  "kuza": "Баранина, картофель, морковь, нут, лук, помидоры, болгарский перец, зелень, специи",
+  "shb": "Баранина, картофель, морковь, лук, болгарский перец, помидоры, зелень, специи",
+  "shg": "Говядина, картофель, морковь, лук, болгарский перец, помидоры, зелень, специи",
+  "kucha": "Говядина, дроблёная пшеница, нут, лук, морковь, зелень, специи",
+  "mast": "Говядина, рис, картофель, морковь, лук, помидоры, болгарский перец, зелень, специи",
+  "lap": "Курица, домашняя яичная лапша, картофель, морковь, лук, зелень, специи",
+  "rass": "Говядина, перловая крупа, солёные огурцы, картофель, морковь, лук, томатная паста, зелень",
+  "sol": "Говядина, мясные изделия, солёные огурцы, маслины, лук, томатная паста, лимон, зелень",
+  "lgu": "Тянутая лапша, говядина, болгарский перец, стручковая фасоль, сельдерей, лук, чеснок, помидоры, соевый соус, специи",
+  "lgz": "Домашняя лапша, говядина, яйцо, болгарский перец, лук, чеснок, помидоры, соевый соус, специи",
+  "lgd": "Домашняя лапша, говядина, картофель, морковь, редька, лук, болгарский перец, помидоры, чеснок, зелень",
+  "pch": "Тонкое тесто, говяжий фарш, лук, картофель, морковь, помидоры, болгарский перец, мясной бульон, зелень",
+  "pb": "Домашнее тесто, говяжий фарш, репчатый лук, мясной бульон, зелень, специи",
+  "n1": "Рис, говядина, морковь, репчатый лук, растительное масло, чеснок, зира, специи",
+  "n2": "Рис, говядина, морковь, репчатый лук, растительное масло, зира, специи",
+  "n3": "Рис, говядина, жёлтая морковь, нут, изюм, лук, чеснок, растительное масло, зира",
+  "n4": "Тонкое тесто, рубленая говядина, репчатый лук, курдючный жир, соль, чёрный перец",
+  "n5": "Тонкое тесто, рубленая говядина, репчатый лук, курдючный жир, соль, чёрный перец",
+  "n6": "Куриное филе, сыр, помидоры, майонез, чеснок, зелень, специи",
+  "n7": "Куриный окорочок, чеснок, растительное масло, паприка, специи, гарнир на выбор",
+  "n8": "Говядина, репчатый лук, помидоры, болгарский перец, чеснок, специи, гарнир на выбор",
+  "n9": "Говядина, репчатый лук, помидоры, болгарский перец, чеснок, растительное масло, специи",
+  "n10": "Баранина, картофель, курдючный жир, репчатый лук, зира, чёрный перец, зелень",
+  "n11": "Слоёная лепёшка фатир, кисломолочный курут, репчатый лук, помидоры, огурцы, зелень, растительное масло",
+  "n12": "Говядина, репчатый лук, морковь, томатная паста, мука, специи, ассорти из гарниров",
+  "n13": "Рубленая говядина, репчатый лук, яйцо, растительное масло, соль, чёрный перец",
+  "mpch": "Говядина, болгарский перец, репчатый лук, помидоры, чеснок, растительное масло, специи"
+};
 const SEL={};
 function selOf(m){return m.alt?(SEL[m.id]||m.id):m.id}
 function P(m){return MENU.find(function(x){return x.id===selOf(m)}).price}
@@ -121,6 +157,7 @@ function setV(a,i){
   });
   info.querySelector('.price').textContent=fmt(P(m));
   controls.innerHTML=ctl(i);
+  info.querySelector('.recipe span').textContent=ingredients[i];
 }
 function ownerId(id){var m=MENU.find(function(x){return x.alt===id});return m?m.id:id}
 
@@ -219,6 +256,11 @@ function renderGrid(){
   <div class="card">
     ${m.nph?'':`<div class="ph${m.w?' wide':''}"${m.ar?' style="aspect-ratio:'+m.ar+'"':''}><span>${m.e}</span><img src="img/${m.img}.webp?v=2" srcset="img/${m.img}-sm.webp?v=2 360w, img/${m.img}.webp?v=2 640w" sizes="(max-width: 549px) calc(100vw - 32px), (max-width: 817px) 48vw, 33vw" alt="${m.name}" loading="${index===0?'eager':'lazy'}" decoding="async" fetchpriority="${index===0?'high':'auto'}" onerror="this.remove()"></div>`}
     <div class="info"><h3>${m.dn||m.name}</h3><small>${m.cat}</small>${vchips(m)}
+      ${ingredients[m.id] ? `<details class="recipe"><summary>Состав блюда</summary>
+        <p><strong>Примерный состав по традиционному рецепту</strong></p>
+        <p><span aria-live="polite">${ingredients[selOf(m)]}</span>.</p>
+        <aside>Рецепт кафе может отличаться. Точный состав и наличие аллергенов уточните у персонала до заказа.</aside>
+      </details>` : ''}
       <div class="row"><span class="price">${fmt(P(m))}</span><span id="c-${m.id}">${ctl(selOf(m))}</span></div>
     </div>
   </div>`}).join('');
