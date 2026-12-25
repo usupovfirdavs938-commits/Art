@@ -255,7 +255,7 @@ function renderGrid(){
   <div class="card">
     ${m.nph?'':`<div class="ph${m.w?' wide':''}"${m.ar?' style="aspect-ratio:'+m.ar+'"':''}><span>${m.e}</span><img src="img/${m.img}.webp?v=2" srcset="img/${m.img}-sm.webp?v=2 360w, img/${m.img}.webp?v=2 640w" sizes="(max-width: 549px) calc(100vw - 32px), (max-width: 817px) 48vw, 33vw" alt="${m.name}" loading="${index===0?'eager':'lazy'}" decoding="async" fetchpriority="${index===0?'high':'auto'}" onerror="this.remove()"></div>`}
     <div class="info"><h3>${m.dn||m.name}</h3><small>${m.cat}</small>${vchips(m)}
-      ${ingredients[m.id] ? `<details class="recipe"><summary>Примерный состав</summary>
+      ${ingredients[m.id] ? `<details class="recipe"><summary>Состав блюда</summary>
         <p><span aria-live="polite">${ingredients[selOf(m)]}</span>.</p>
       </details>` : ''}
       <div class="row"><span class="price">${fmt(P(m))}</span><span id="c-${m.id}">${ctl(selOf(m))}</span></div>
