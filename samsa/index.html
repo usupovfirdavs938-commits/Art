@@ -96,10 +96,10 @@ dialog p{margin:14px 0;white-space:pre-line}
 #cartBtn{bottom:calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:560px){.tools input{flex-basis:100%}.tools button{font:14px system-ui;padding:6px 4px}}
 @media(display-mode:standalone){#install{display:none}}
-.card:has(#c-trifle) .heart{z-index:1;top:auto;bottom:68px;right:8px}
-.card:has(#c-trifle) .info{position:relative;flex:none;min-height:124px}
-.card:has(#c-trifle) h3{padding-right:44px}
-.card:has(#c-trifle) img{object-fit:contain}
+.card:has(#c-trifle,#c-dessert) .heart{z-index:1;top:auto;bottom:68px;right:8px}
+.card:has(#c-trifle,#c-dessert) .info{position:relative;flex:none;min-height:124px}
+.card:has(#c-trifle,#c-dessert) h3{padding-right:44px}
+.card:has(#c-trifle,#c-dessert) img{object-fit:contain}
 </style>
 </head>
 <body>
@@ -259,6 +259,7 @@ const MENU=[
  {"id": "n46", "cat": "Выпечка", "name": "Пахлава", "price": 150, "img": "pahlava", "e": "🥐", "w": 1},
  {"id": "n47", "cat": "Выпечка", "name": "Торт", "price": 150, "img": "tort", "e": "🥐", "w": 1},
  {"id": "trifle", "cat": "Выпечка", "name": "Трайфл Кайфл", "price": 250, "img": "trifle", "ar": "3/4", "e": "🍫", "description": "Нежный шоколадный десерт"},
+ {"id": "dessert", "cat": "Выпечка", "name": "Десерт Трайфл", "price": 550, "img": "dessert", "ar": "3/4", "e": "🍫", "description": "Нежный шоколадный десерт"},
  {"id": "n48", "cat": "Напитки", "name": "Компот / Айран", "price": 60, "img": "kompot", "e": "🥤", "w": 1, "np": 1},
  {"id": "n49", "cat": "Напитки", "name": "Чай 0,25 л", "price": 30, "img": "chay", "e": "🥤", "w": 1, "np": 1},
  {"id": "n50", "cat": "Напитки", "name": "Чайник чая с лимоном", "price": 100, "img": "chainik", "e": "🥤", "w": 1, "np": 1, "hide": 1, "vl": "С лимоном"},
