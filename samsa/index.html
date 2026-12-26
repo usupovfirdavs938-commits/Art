@@ -96,10 +96,18 @@ dialog p{margin:14px 0;white-space:pre-line}
 #cartBtn{bottom:calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:560px){.tools input{flex-basis:100%}.tools button{font:14px system-ui;padding:6px 4px}}
 @media(display-mode:standalone){#install{display:none}}
-.card:has(#c-trifle,#c-dessert) .heart{z-index:1;top:auto;bottom:68px;right:8px}
+.card:has(#c-trifle,#c-dessert) .heart{z-index:1;top:auto;bottom:150px;right:8px}
 .card:has(#c-trifle,#c-dessert) .info{position:relative;flex:none;min-height:124px}
 .card:has(#c-trifle,#c-dessert) h3{padding-right:44px}
 .card:has(#c-trifle,#c-dessert) img{object-fit:contain}
+.rating{border-top:1px solid var(--line);padding-top:10px}
+.rating-label{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px}
+.rating-label output{color:var(--gold);font-variant-numeric:tabular-nums}
+.stars{display:flex;max-width:270px;margin:0 auto}
+.stars button{flex:1;min-width:0;min-height:44px;background:none;border:none;padding:0;color:#c8ad78;cursor:pointer;font:28px/1 Arial}
+.stars button.lit{color:var(--gold)}
+.stars button:focus-visible{outline:2px solid var(--gold);border-radius:10px}
+.stars button:active{transform:scale(.9)}
 </style>
 </head>
 <body>
@@ -192,6 +200,8 @@ function setV(a,i){
   });
   info.querySelector('.price').textContent=fmt(P(m));
   controls.innerHTML=ctl(i);
+  info.querySelector('.rating').innerHTML=ratingMarkup(i);
+  paintRating(info.querySelector('.rating'),i);
   info.querySelector('.recipe span').textContent=ingredients[i];
 }
 function ownerId(id){var m=MENU.find(function(x){return x.alt===id});return m?m.id:id}
@@ -297,10 +307,14 @@ function renderGrid(){
       ${ingredients[m.id] ? `<details class="recipe"><summary>Состав блюда</summary>
         <p><span aria-live="polite">${ingredients[selOf(m)]}</span>.</p>
       </details>` : ''}
+      <div class="rating" data-item="${m.id}">${ratingMarkup(selOf(m))}</div>
       <div class="row"><span class="price">${fmt(P(m))}</span><span id="c-${m.id}">${ctl(selOf(m))}</span></div>
     </div>
   </div>`}).join('') || '<p class="empty">'+(onlyLikes&&!likes.size?'Нажмите ♡ у блюда, чтобы добавить его в избранное.':'Блюда не найдены. Измените поиск или категорию.')+'</p>';
 
+  $('grid').querySelectorAll('.rating').forEach(box=>{
+    paintRating(box,SEL[box.dataset.item]||box.dataset.item);
+  });
 }
 function chg(id,d){
   cart[id]=Math.max(0,(cart[id]||0)+d);
@@ -367,6 +381,31 @@ function readList(key){
 }
 function persist(key,value){
   try{localStorage.setItem(key,JSON.stringify(value))}catch{toast('Хранилище устройства недоступно')}
+}
+const ratings=new Map(readList('samsa.ratings').filter(row=>Array.isArray(row)&&Number.isInteger(row[1])&&row[1]>=1&&row[1]<=5));
+function ratingMarkup(id){
+  const name=MENU.find(m=>m.id===id).name;
+  return `<div class="rating-label">Ваша оценка<output aria-live="polite"></output></div>
+    <div class="stars" role="group" aria-label="Ваша оценка блюда «${name}»">
+      ${[1,2,3,4,5].map(n=>`<button type="button" onclick="rateDish(this,'${id}',${n})"></button>`).join('')}
+    </div>`;
+}
+function paintRating(box,id){
+  const value=ratings.get(id)||0;
+  box.querySelector('output').textContent=value?value+' из 5':'';
+  box.querySelectorAll('button').forEach((button,index)=>{
+    const n=index+1;
+    button.textContent=n<=value?'★':'☆';
+    button.classList.toggle('lit',n<=value);
+    button.setAttribute('aria-pressed',String(n===value));
+    button.setAttribute('aria-label',n===value?'Снять оценку '+n+' из 5':n+' из 5');
+  });
+}
+function rateDish(button,id,n){
+  if(ratings.get(id)===n)ratings.delete(id);
+  else ratings.set(id,n);
+  paintRating(button.closest('.rating'),id);
+  persist('samsa.ratings',[...ratings]);
 }
 const likes=new Set(readList('samsa.likes'));
 let onlyLikes=false;
