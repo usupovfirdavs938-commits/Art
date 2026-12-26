@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Самса №1 — Меню и заказ</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="icon" href="icon192.png">
+<meta name="theme-color" content="#141210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Самса №1">
 <style>
 :root{--bg:#0a0a0a;--card:#141210;--gold:#e8b84a;--gold2:#a8741a;--text:#f5efe2;--muted:#a79d88;--line:#2c2518}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -72,6 +78,24 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
 .recipe summary::after{content:"";float:right;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:4px}
 .recipe[open] summary::after{transform:rotate(225deg);margin-top:8px}
 .recipe p{margin:8px 0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;max-width:1100px;margin:auto;padding:14px 16px 0}
+.tools input,.tools button,dialog button,.heart{background:#19150f;color:var(--gold);border:1px solid #594326;border-radius:14px;font:inherit;cursor:pointer;min-height:42px;padding:7px 14px}
+.tools input{flex:1 1 220px;min-width:0;color:var(--text);cursor:text;font:16px system-ui}
+.tools button{flex:auto;font-size:15px}
+.tools [aria-pressed=true],#install{background:var(--gold);color:#201506}
+.card{position:relative}
+.heart{position:absolute;right:10px;top:10px;width:42px;border-radius:50%;padding:0;font:26px Arial;background:#100e0beb}
+.card:has(.heart) h3{padding-right:38px}
+.card:has(.ph) h3{padding-right:0}
+dialog{background:#17130e;border:1px solid #896833;border-radius:20px;color:var(--text);width:min(420px,92vw);max-height:78vh;margin:auto;padding:20px;line-height:1.5}
+dialog::backdrop{background:#000b}
+dialog form{float:right}
+dialog h2{color:var(--gold);margin:4px 0 18px}
+dialog p{margin:14px 0;white-space:pre-line}
+#offline,.empty{grid-column:1/-1;text-align:center;padding:14px;color:var(--gold)}
+#cartBtn{bottom:calc(16px + env(safe-area-inset-bottom))}
+@media(max-width:560px){.tools input{flex-basis:100%}.tools button{font:14px system-ui;padding:6px 4px}}
+@media(display-mode:standalone){#install{display:none}}
 </style>
 </head>
 <body>
@@ -80,6 +104,14 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
   <p>Меню · Заказ на самовывоз</p>
   <div class="badges"><span>Халяль</span><a href="tel:2160505" style="text-decoration:none"><span>📞 216 05 05</span></a></div>
 </header>
+<section class="tools" aria-label="Меню и приложение">
+ <input id="query" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо">
+ <button id="likes" aria-pressed="false" onclick="toggleLikes()">♡ Избранное</button>
+ <button onclick="showOrders()">История</button>
+ <button id="install" onclick="installApp()">Установить</button>
+</section>
+<div id="offline" hidden>Без сети · Проверьте цены после подключения</div>
+<dialog id="panel"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="heading"></h2><div id="bodyText"></div></dialog>
 <nav class="tabs" id="tabs"></nav>
 <main><div class="grid" id="grid"></div></main>
 <footer>Самовывоз · Упаковка с собой +20 ₽ за блюдо · Цены в рублях</footer>
@@ -100,7 +132,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
       <a class="ph2" href="tel:2160505">Позвонить</a>
     </div>
     <button class="ph2" onclick="copyOrder()" style="border-radius:12px;padding:11px;background:transparent;color:var(--gold);font:inherit;cursor:pointer">Скопировать заказ</button>
-    <div class="note">Номер кафе в MAX: 216 05 05. Нажмите «Отправить в MAX», выберите MAX и этот номер. Если заказ не вставился сам, он уже скопирован — вставьте его в чат.</div>
+    <div class="note">Номер кафе в MAX: 216 05 05. Нажмите «Отправить в MAX», выберите MAX и этот номер. Если меню отправки недоступно, скопируйте заказ и вставьте его в чат.</div>
   </div>
 </aside>
 <div id="toast"></div>
@@ -244,23 +276,24 @@ function save(){try{localStorage.setItem('samsa_cart',JSON.stringify(cart))}catc
 function renderTabs(){
   $('tabs').innerHTML=CATS.map(c=>`<button class="${c===cat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join('');
 }
-function setCat(c){if(cat===c)return;cat=c;renderTabs();renderGrid()}
+function setCat(c){if(cat===c&&!$('query').value)return;$('query').value='';cat=c;renderTabs();renderGrid()}
 function ctl(id){
   const q=cart[id]||0;
   return q?`<div class="qty"><button onclick="chg('${id}',-1)">−</button><b>${q}</b><button onclick="chg('${id}',1)">+</button></div>`
           :`<button class="add" onclick="chg('${id}',1)">В корзину</button>`;
 }
 function renderGrid(){
-  $('grid').innerHTML=MENU.filter(m=>!m.hide&&(cat==='Все'||m.cat===cat)).map((m,index)=>{return `
+  $('grid').innerHTML=MENU.filter(m=>!m.hide&&matches(m)&&(cat==='Все'||m.cat===cat)).map((m,index)=>{return `
   <div class="card">
     ${m.nph?'':`<div class="ph${m.w?' wide':''}"${m.ar?' style="aspect-ratio:'+m.ar+'"':''}><span>${m.e}</span><img src="img/${m.img}.webp?v=2" srcset="img/${m.img}-sm.webp?v=2 360w, img/${m.img}.webp?v=2 640w" sizes="(max-width: 549px) calc(100vw - 32px), (max-width: 817px) 48vw, 33vw" alt="${m.name}" loading="${index===0?'eager':'lazy'}" decoding="async" fetchpriority="${index===0?'high':'auto'}" onerror="this.remove()"></div>`}
+    <button class="heart" aria-label="Избранное · ${m.dn||m.name}" aria-pressed="${likes.has(m.id)}" onclick="like(this,'${m.id}')">${likes.has(m.id)?'♥':'♡'}</button>
     <div class="info"><h3>${m.dn||m.name}</h3><small>${m.cat}</small>${vchips(m)}
       ${ingredients[m.id] ? `<details class="recipe"><summary>Состав блюда</summary>
         <p><span aria-live="polite">${ingredients[selOf(m)]}</span>.</p>
       </details>` : ''}
       <div class="row"><span class="price">${fmt(P(m))}</span><span id="c-${m.id}">${ctl(selOf(m))}</span></div>
     </div>
-  </div>`}).join('');
+  </div>`}).join('') || '<p class="empty">'+(onlyLikes&&!likes.size?'Нажмите ♡ у блюда, чтобы добавить его в избранное.':'Блюда не найдены. Измените поиск или категорию.')+'</p>';
 
 }
 function chg(id,d){
@@ -288,47 +321,111 @@ function update(){
   }).join(''):'<div class="empty">Корзина пуста.<br>Выберите блюда из меню 🍲</div>';
   $('foot').style.display=ids.length?'flex':'none';
 }
-function orderText(){
+function orderText(personal=true){
   const t=totals(), lines=[];
   for(const id in cart){const m=MENU.find(x=>x.id===id);lines.push(`• ${m.name} × ${cart[id]} — ${fmt(m.price*cart[id])}`)}
   let s='Заказ в «Самса №1» (самовывоз)\n'+lines.join('\n');
   if(t.pack)s+=`\nУпаковка с собой: ${fmt(t.pack)}`;
   s+=`\nИтого: ${fmt(t.total)}`;
+  if(!personal)return s;
   const nm=$('name').value.trim(), ph=$('phone').value.trim(), cm=$('comment').value.trim();
   if(nm)s+='\nИмя: '+nm; if(ph)s+='\nТелефон: '+ph; if(cm)s+='\nКомментарий: '+cm;
   return s;
 }
-const MAX_LINK='';
-function copyText(t){
-  return (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){
-    var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
-    try{document.execCommand('copy')}catch(e){}a.remove();
-  });
+async function copyOrder(){
+  const text=orderText(), snapshot=orderText(false);
+  try{await navigator.clipboard.writeText(text)}
+  catch{
+    const a=document.createElement('textarea');
+    a.value=text;document.body.append(a);a.select();
+    let ok=false;
+    try{ok=document.execCommand('copy')}catch{}finally{a.remove()}
+    if(!ok){panel('Скопируйте заказ',text);return}
+  }
+  remember(snapshot);toast('Заказ скопирован');
 }
 function sendMax(e){
   e.preventDefault();
-  if(!Object.keys(cart).length)return false;
-  var t=orderText();
-  if(MAX_LINK){
-    copyText(t);toast('Заказ скопирован. В MAX найдите кафе по номеру 216 05 05 и вставьте заказ');
-    window.open(MAX_LINK,'_blank');
-    return false;
-  }
-  copyText(t);if(navigator.share){navigator.share({text:t}).catch(function(){});toast('Выберите MAX и чат с номером 216 05 05');return false}
-  copyText(t).then(function(){toast('Заказ скопирован. В MAX найдите кафе по номеру 216 05 05 и вставьте заказ')});
+  const snapshot=orderText(false);
+  if(navigator.share)navigator.share({text:orderText()}).then(()=>remember(snapshot)).catch(err=>{if(err.name!=='AbortError')toast('Скопируйте заказ вручную')});
+  else copyOrder();
   return false;
-}
-function copyOrder(){
-  const t=orderText();
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Заказ скопирован'),()=>{
-    const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
-    try{document.execCommand('copy');toast('Заказ скопирован')}catch(e){}a.remove();
-  });
 }
 function openCart(){$('drawer').classList.add('on');$('shade').classList.add('on')}
 function closeCart(){$('drawer').classList.remove('on');$('shade').classList.remove('on')}
 let tt;function toast(s){const el=$('toast');el.textContent=s;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1400)}
 $('pack').addEventListener('change',update);
+function readList(key){
+  try{const value=JSON.parse(localStorage.getItem(key));if(Array.isArray(value))return value}catch{}
+  return [];
+}
+function persist(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value))}catch{toast('Хранилище устройства недоступно')}
+}
+const likes=new Set(readList('samsa.likes'));
+let onlyLikes=false;
+function toggleLikes(){
+  onlyLikes=!onlyLikes;
+  $('likes').setAttribute('aria-pressed',onlyLikes);
+  cat='Все';$('query').value='';renderTabs();renderGrid();
+}
+function like(button,id){
+  if(likes.has(id))likes.delete(id);else likes.add(id);
+  persist('samsa.likes',[...likes]);
+  button.setAttribute('aria-pressed',likes.has(id));
+  button.textContent=likes.has(id)?'♥':'♡';
+  if(onlyLikes)renderGrid();
+}
+const normalize=s=>s.toLowerCase().replaceAll('ё','е').trim();
+function matches(m){
+  if(onlyLikes&&!likes.has(m.id))return false;
+  const alt=m.alt&&MENU.find(v=>v.id===m.alt);
+  return normalize([m.name,m.dn,alt?.name,m.cat].join(' ')).includes(normalize($('query').value));
+}
+$('query').oninput=()=>{cat='Все';renderTabs();renderGrid()};
+function panel(title,text){
+  $('heading').textContent=title;
+  $('bodyText').textContent=text;
+  $('panel').showModal();
+}
+let orders=readList('samsa.orders');
+function remember(text){
+  if(orders[0]?.text===text&&Date.now()-orders[0].time<60000)return;
+  orders.unshift({text,time:Date.now()});
+  orders=orders.slice(0,20);
+  persist('samsa.orders',orders);
+}
+function showOrders(){
+  panel('История заказов',orders.length?'Скопированные и переданные заказы на этом устройстве. Приём заказа уточните у кафе.':'Здесь появятся заказы, которые вы скопируете или передадите через меню «Поделиться».');
+  for(const item of orders){
+    const p=document.createElement('p');
+    p.textContent=new Date(item.time).toLocaleString('ru-RU')+'\n'+item.text;
+    $('bodyText').append(p);
+  }
+  if(orders.length){
+    const clear=document.createElement('button');
+    clear.textContent='Очистить историю';
+    clear.onclick=()=>{if(confirm('Очистить историю на этом устройстве?')){orders=[];persist('samsa.orders',orders);$('panel').close()}};
+    $('bodyText').append(clear);
+  }
+}
+let promptEvent;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event});
+window.addEventListener('appinstalled',()=>{$('install').hidden=true;promptEvent=null});
+if(navigator.standalone)$('install').hidden=true;
+async function installApp(){
+  if(promptEvent){const event=promptEvent;promptEvent=null;await event.prompt();return}
+  panel('Самса №1','Android · Откройте меню ⋮ в Chrome, выберите «Добавить на главный экран», затем «Установить». На iPhone откройте страницу в Safari, нажмите «Поделиться» → «На экран Домой» → «Добавить».');
+}
+function connection(){$('offline').hidden=navigator.onLine}
+connection();window.addEventListener('offline',connection);window.addEventListener('online',connection);
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    if(navigator.onLine) for(const img of document.images){
+      if(img.complete&&img.naturalWidth&&img.currentSrc)fetch(img.currentSrc).catch(()=>{});
+    }
+  }).catch(()=>toast('Офлайн-режим недоступен'));
+}
 renderTabs();renderGrid();update();
 </script>
 </body>
