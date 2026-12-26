@@ -96,9 +96,10 @@ dialog p{margin:14px 0;white-space:pre-line}
 #cartBtn{bottom:calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:560px){.tools input{flex-basis:100%}.tools button{font:14px system-ui;padding:6px 4px}}
 @media(display-mode:standalone){#install{display:none}}
-.dessert{background:radial-gradient(ellipse at 20% 0,#92201d,#480407 55%,#230607);color:#ffdc88;padding:38px 16px 28px;text-align:center;border-bottom:1px solid var(--gold2)}
-.dessert b{display:block;letter-spacing:3px;font-size:13px;text-transform:uppercase}
-.dessert p{margin:18px auto 0;font:italic 25px/1.18 Georgia,serif;max-width:220px;color:#fff1d1}
+.card:has(#c-trifle) .heart{z-index:1;top:auto;bottom:68px;right:8px}
+.card:has(#c-trifle) .info{position:relative;flex:none;min-height:124px}
+.card:has(#c-trifle) h3{padding-right:44px}
+.card:has(#c-trifle) img{object-fit:contain}
 </style>
 </head>
 <body>
@@ -257,7 +258,7 @@ const MENU=[
  {"id": "n45", "cat": "Выпечка", "name": "Самса с рёбрышком", "price": 220, "img": "samsa-rebro", "e": "🥐", "w": 1},
  {"id": "n46", "cat": "Выпечка", "name": "Пахлава", "price": 150, "img": "pahlava", "e": "🥐", "w": 1},
  {"id": "n47", "cat": "Выпечка", "name": "Торт", "price": 150, "img": "tort", "e": "🥐", "w": 1},
- {"id": "trifle", "cat": "Выпечка", "name": "Трайфл Кайфл", "price": 250, "nph": 1, "description": "Нежный шоколадный десерт"},
+ {"id": "trifle", "cat": "Выпечка", "name": "Трайфл Кайфл", "price": 250, "img": "trifle", "ar": "3/4", "e": "🍫", "description": "Нежный шоколадный десерт"},
  {"id": "n48", "cat": "Напитки", "name": "Компот / Айран", "price": 60, "img": "kompot", "e": "🥤", "w": 1, "np": 1},
  {"id": "n49", "cat": "Напитки", "name": "Чай 0,25 л", "price": 30, "img": "chay", "e": "🥤", "w": 1, "np": 1},
  {"id": "n50", "cat": "Напитки", "name": "Чайник чая с лимоном", "price": 100, "img": "chainik", "e": "🥤", "w": 1, "np": 1, "hide": 1, "vl": "С лимоном"},
@@ -289,7 +290,6 @@ function ctl(id){
 function renderGrid(){
   $('grid').innerHTML=MENU.filter(m=>!m.hide&&matches(m)&&(cat==='Все'||m.cat===cat)).map((m,index)=>{return `
   <div class="card">
-    ${m.description?`<div class="dessert"><b>★ Хит меню ★</b><p>${m.description}</p></div>`:''}
     ${m.nph?'':`<div class="ph${m.w?' wide':''}"${m.ar?' style="aspect-ratio:'+m.ar+'"':''}><span>${m.e}</span><img src="img/${m.img}.webp?v=2" srcset="img/${m.img}-sm.webp?v=2 360w, img/${m.img}.webp?v=2 640w" sizes="(max-width: 549px) calc(100vw - 32px), (max-width: 817px) 48vw, 33vw" alt="${m.name}" loading="${index===0?'eager':'lazy'}" decoding="async" fetchpriority="${index===0?'high':'auto'}" onerror="this.remove()"></div>`}
     <button class="heart" aria-label="Избранное · ${m.dn||m.name}" aria-pressed="${likes.has(m.id)}" onclick="like(this,'${m.id}')">${likes.has(m.id)?'♥':'♡'}</button>
     <div class="info"><h3>${m.dn||m.name}</h3><small>${m.cat}</small>${vchips(m)}
