@@ -113,8 +113,6 @@ dialog p{margin:14px 0;white-space:pre-line}
 </style>
 </head>
 <body>
-<main id="linkStatus" style="max-width:32rem;margin:18vh auto;padding:24px;text-align:center">Проверяем ссылку…</main>
-<template id="menuPage">
 <header>
   <h1>Самса №1</h1>
   <p>Меню · Заказ на самовывоз</p>
@@ -476,61 +474,6 @@ if('serviceWorker' in navigator){
   }).catch(()=>toast('Офлайн-режим недоступен'));
 }
 renderTabs();renderGrid();update();
-</script>
-</template>
-<script>
-(async () => {
-  const status = document.getElementById('linkStatus');
-  const page = document.getElementById('menuPage');
-  const root = '/Art/samsa/';
-  const allowed = new Set([
-  "d66fec4ac25f1e96b6d340d92f263d33a295d91fb1f67fbea4d0e614efc5e93d",
-  "6e85fcf6b440f3d296f675f173d7eb6a449c518eb6465aa5c758d7e8eb760b4a",
-  "e6c67252439648097d9b20bf1e7d5061fc9db6fb04390e8f6d04f9b5acf2cf7b",
-  "d9b3bd052b8add4186cc7b1b0f917d96adf1f577c62f948143bb936fb88cb6a7",
-  "cea72a6944dac8061da503af2ff31157abb4a8bf63907ee7928492dc21846368",
-  "ebd405413bd11e1ddc97dcfd6b6ebca8b9d2d60ae7352b909532b3e7348d0d71",
-  "01f842c1cf6a75dbfc5dddebdb66b144fd6c69074de1fba87cc677fd2f6d2c6d",
-  "e9f32fa14c03f1bdabd39ce5d7bd45cea4e80689a006ea6d7e5b46b6d84ea637",
-  "e88ca3d48ef30fbdf17870ce9a905f3d369105a377b1470916ff0ea255aa1715",
-  "6b1e9340c1969aa29c0b3c28c80108d1df554c73650a8b7fe9d6aa4ffdbc0855",
-  "2142475b20cb22e316e5074babf96d5a35cb5973643fdb4d2a5dad485b3212e7",
-  "8519312fa073cd4cb02401639eda2f76d75ec6230d670f00fd54553d47585c2c",
-  "cbfa800965324f59df044afca74b1a588c629462a91a5ebc0d2923c9b13929d1",
-  "146d99caeeb25516a17597881653cdfe2fb3abe10a89fcd8fb6dbdaa6b470702",
-  "ce75669ef4d1f68ac8e8e8f32781f418531b2d19307d7457d37166b3e428db8e",
-  "8b89fcc525b740f0c4659e6ac4e685e0c0a76fd6576e93fd26cde9693f97d8d2",
-  "1a5fc2330e91cf78aaf41b712bf77a19ed35ad7acebc52afd6d5317872ac5784",
-  "b1efd0533766d0aa01c8d852cf17f4da6ae8d6656ff9ee2641cdb59bb7331263",
-  "df3548798f0b024289126dff443173c549d0f8dc9a674e8a44623c977cd677d8",
-  "34016676ec219ae0751d73d9bcc71f6baa78372684df4086f83b6db934798ec6",
-  "f00499a68fb72902996fc64ef349c15ccba19fe35f419c77197222612ce3b7d9",
-  "d8102d2b73975bce6da52dfa6bd0ba07ac6a78e102b09cfe88279caf5c2567ca",
-  "f87f198b887a1dc8b6236b3f486d6f81ac08c15c81749e10d5f63e2a03796d28",
-  "7c2b1c9e36851d9da5430f5d3bf7619a96901371575cbbcf30e6b6530874acab",
-  "aa9e0910e2c75134c7a6d8410671cf0286600afd378d37f1b57d63b4f78d62d2",
-  "1d3b5809cc2ba2b6a90712e44d0e9aba280637eac55d6355036719cac26ffbf7",
-  "6fd0e71ea01fe797196ce3af4cd87108c0db11e3e7e7eaaaa0b3b2ce2d72ef0c",
-  "335ba07b852905da02e98b31e4947e6b455b980e8e0be3f046afa93b38a479a7",
-  "4c81514540890f9603ce673dbc84df8a9dafbb57f4e823c646bfbf675bf22473"
-]);
-  const check = async () => {
-    if (location.pathname !== root || location.href.includes('#')) return false;
-    if (location.href === location.origin + root) return true;
-    const match = /^\?link=([0-9a-f]{32})$/.exec(location.search);
-    if (!match) return false;
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(match[1]));
-    return allowed.has(Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join(''));
-  };
-  window.addEventListener('hashchange', () => location.reload());
-  if (!await check().catch(() => false)) {
-    page.remove();
-    status.textContent = 'Ссылка недействительна. Отсканируйте QR-код в кафе или попросите действующую ссылку.';
-    return;
-  }
-  status.remove();
-  page.replaceWith(document.importNode(page.content, true));
-})();
 </script>
 </body>
 </html>
